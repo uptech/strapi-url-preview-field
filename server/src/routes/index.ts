@@ -13,7 +13,7 @@ export default [
     path: '/url-metadata',
     handler: 'controller.fetchMetadata',
     config: {
-      auth: false,
+      policies: ['admin::isAuthenticatedAdmin'],
     },
   },
 ];

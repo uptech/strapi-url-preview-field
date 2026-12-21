@@ -9,7 +9,7 @@ import {
   Loader,
 } from '@strapi/design-system';
 import { ExternalLink, Globe } from '@strapi/icons';
-import { type InputProps, useField } from '@strapi/strapi/admin';
+import { type InputProps, useFetchClient, useField } from '@strapi/strapi/admin';
 import { useIntl } from 'react-intl';
 import { styled } from 'styled-components';
 
@@ -156,6 +156,7 @@ const UrlFieldInput = React.forwardRef<HTMLButtonElement, UrlFieldInputProps>(
     const [metadata, setMetadata] = useState<UrlMetadata | null>(null);
     const [loading, setLoading] = useState(false);
     const [fetchError, setFetchError] = useState<string | null>(null);
+    const { post } = useFetchClient();
 
     // Function to fetch URL metadata using the server API
     const fetchUrlMetadata = async (url: string) => {
@@ -169,20 +170,16 @@ const UrlFieldInput = React.forwardRef<HTMLButtonElement, UrlFieldInputProps>(
       setFetchError(null);
 
       try {
-        const response = await fetch('/url-preview-field/url-metadata', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ url }),
-        });
+        // useFetchClient sends the admin session token; the route requires an authenticated admin.
+        const { data } = await post<UrlMetadata & { error?: string }>(
+          '/url-preview-field/url-metadata',
+          { url }
+        );
 
-        if (!response.ok) {
-          throw new Error(`Metadata fetch failed: ${response.status} ${response.statusText}`);
+        if (data.error) {
+          throw new Error(data.error);
         }
 
-        const data = await response.json();
-        console.log('Metadata received:', JSON.stringify(data));
         setMetadata(data);
       } catch (err) {
         console.error('Error fetching URL metadata:', err);

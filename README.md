@@ -14,9 +14,9 @@ A custom field plugin for Strapi that allows you to preview a URL with a social 
 
 ```bash
 # In your Strapi project root
-npm install url-preview-field
+npm install @uptechworks/url-preview-field
 # or
-yarn add url-preview-field
+yarn add @uptechworks/url-preview-field
 ```
 
 You will need to add the following to your `config/middlewares.ts` to ensure the image from the URL can be displayed. In the img-src add the nessecary domains, otherwise Strapi will not display the image.
@@ -52,7 +52,7 @@ Then, enable the plugin in your Strapi project as you would with any other plugi
 - **Admin UI:**  
   The plugin registers a custom field with a React component that handles user input and displays the preview card.
 - **Backend:**  
-  The plugin exposes a POST endpoint (`/url-preview-field/url-metadata`) that fetches the target URL, parses its HTML for Open Graph/Twitter metadata, and returns the relevant information to the frontend.
+  The plugin exposes an admin-only POST endpoint (`/url-preview-field/url-metadata`) that fetches the target URL, parses its HTML for Open Graph/Twitter metadata, and returns the relevant information to the frontend. The endpoint requires an authenticated admin session.
 
 ## Development
 
@@ -67,6 +67,7 @@ Then, enable the plugin in your Strapi project as you would with any other plugi
 ## Limitations
 
 - The plugin fetches metadata using the backend; the server must be able to access the target URLs.
+- Only public `http`/`https` URLs are fetched. Targets that resolve to loopback, private, link-local or other reserved addresses (e.g. `localhost`, `10.0.0.0/8`, `169.254.169.254`) are refused, including via redirects.
 
 ## License
 

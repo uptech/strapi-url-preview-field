@@ -1,6 +1,7 @@
 import type { Core } from '@strapi/strapi';
 import fetch from 'node-fetch';
 import * as cheerio from 'cheerio';
+import { isBlockedUrlError, safeFetch } from '../utils/safeFetch';
 
 // JW Player media IDs are always exactly 8 case-sensitive alphanumeric characters,
 // e.g. "GaM2a2OD" — a shape no real domain or URL can have, so it's an unambiguous
@@ -50,7 +51,7 @@ const service = ({ strapi }: { strapi: Core.Strapi }) => ({
   },
   async getKqedVideoMetadata(url: string, mediaId: string) {
     try {
-      const response = await fetch(`${KQED_VIDEO_API}/${mediaId}`);
+      const response = await fetch(`${KQED_VIDEO_API}/${encodeURIComponent(mediaId)}`);
       if (!response.ok) {
         throw new Error(`Failed to fetch KQED video metadata: ${response.statusText}`);
       }
@@ -83,7 +84,7 @@ const service = ({ strapi }: { strapi: Core.Strapi }) => ({
   },
   async getKqedSegmentMetadata(url: string, segmentId: string) {
     try {
-      const response = await fetch(`${KQED_SEGMENT_API}/${segmentId}`);
+      const response = await fetch(`${KQED_SEGMENT_API}/${encodeURIComponent(segmentId)}`);
       if (!response.ok) {
         throw new Error(`Failed to fetch KQED segment metadata: ${response.statusText}`);
       }
@@ -116,7 +117,10 @@ const service = ({ strapi }: { strapi: Core.Strapi }) => ({
       };
     }
   },
-  async getUrlMetadata(url: string) {
+  async getUrlMetadata(url: unknown) {
+    if (typeof url !== 'string' || url.trim() === '') {
+      return { title: '', image: '', url: '', domain: '', error: 'A URL is required' };
+    }
     const trimmed = url.trim();
 
     const segmentMatch = trimmed.match(KQED_SEGMENT_URL_PATTERN);
@@ -133,9 +137,9 @@ const service = ({ strapi }: { strapi: Core.Strapi }) => ({
     }
 
     try {
-      const response = await fetch(url);
+      const response = await safeFetch(trimmed);
       if (!response.ok) {
-        throw new Error(`Failed to fetch URL: ${response.statusText}`);
+        throw new Error(`Failed to fetch URL: ${response.status}`);
       }
       const html = await response.text();
       const $ = cheerio.load(html);
@@ -170,13 +174,16 @@ const service = ({ strapi }: { strapi: Core.Strapi }) => ({
         domain,
       };
     } catch (err) {
+      if (isBlockedUrlError(err)) {
+        return { title: '', image: '', url, domain: '', error: 'URL is not allowed' };
+      }
       console.error('Error fetching URL metadata:', err);
       return {
         title: '',
         image: '',
         url,
         domain: '',
-        error: (err as Error).message,
+        error: 'Could not fetch URL',
       };
     }
   },
